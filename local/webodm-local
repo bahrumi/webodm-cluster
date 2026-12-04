@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+case "${1:-}" in
+  start)
+    if [ ! -f .env ]; then
+      secret=$(openssl rand -hex 32)
+      (umask 077; printf 'WO_SECRET_KEY=%s\n' "$secret" > .env)
+    fi
+    docker compose up -d
+    printf 'WebODM iniciado. Confira o estado com bash ./webodm-local status.\n'
+    printf 'Abra a porta publicada pelo serviço webapp (8000 por padrão).\n'
+    ;;
+  stop) docker compose stop ;;
+  status) docker compose ps ;;
+  logs) docker compose logs --tail 100 ;;
+  *) printf 'Uso: %s {start|stop|status|logs}\n' "$0" >&2; exit 2 ;;
+esac
