@@ -1,6 +1,21 @@
-# WebODM em cluster (para computadores fracos)
+# WebODM local ou em cluster
 
-Este repositório monta um **WebODM** (para você criar projetos e ver os resultados
+## Rodar em um único Mac
+
+Com o Docker Desktop aberto, execute na raiz deste repositório:
+
+```bash
+cd local
+bash ./webodm-local start
+```
+
+Abra [http://localhost:8000](http://localhost:8000). O WebODM envia as tarefas ao NodeODX, que processa as fotos neste mesmo Mac. Os projetos desse modo ficam em volumes próprios do Docker.
+
+Veja o [guia do modo local](local/README.md) para iniciar um processamento, conferir o ortomosaico, parar o serviço e gravar a demonstração.
+
+## Rodar em cluster
+
+O modo em cluster monta um **WebODM** (para você criar projetos e ver os resultados
 no navegador) que distribui o processamento pesado entre **vários computadores**
 Linux na mesma rede, usando o **ClusterODM** como "gerente de fila" e o
 **NodeODM** como o programa que efetivamente processa as fotos em cada máquina.
