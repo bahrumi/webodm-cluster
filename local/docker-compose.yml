@@ -1,0 +1,59 @@
+name: webodm-local
+
+volumes:
+  dbdata:
+  appmedia:
+services:
+  db:
+    image: webodm/webodm_db:18
+    expose:
+      - "5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    oom_score_adj: -100
+  webapp:
+    image: webodm/webodm_webapp
+    entrypoint: /bin/bash -c "service cron start && chmod +x /webodm/*.sh && /bin/bash -c \"/webodm/wait-for-postgres.sh db /webodm/wait-for-it.sh -t 0 broker:6379 -- /webodm/start.sh\""
+    volumes:
+      - appmedia:/webodm/app/media
+    ports:
+      - "127.0.0.1:${WO_PORT:-8000}:8000"
+    depends_on:
+      - db
+      - broker
+      - worker
+      - node-odx-1
+    environment:
+      - WO_PORT=${WO_PORT:-8000}
+      - WO_HOST=localhost
+      - WO_DEFAULT_NODES=1
+      - WO_DEBUG=NO
+      - WO_BROKER=redis://broker
+      - WO_SECRET_KEY=${WO_SECRET_KEY:?Execute bash ./webodm-local start primeiro}
+      - WEB_CONCURRENCY=1
+    restart: unless-stopped
+    oom_score_adj: 0
+  broker:
+    image: valkey/valkey:9.1-alpine
+    command: valkey-server --loglevel warning
+    restart: unless-stopped
+    oom_score_adj: -500
+  worker:
+    image: webodm/webodm_webapp
+    entrypoint: /bin/bash -c "/webodm/wait-for-postgres.sh db /webodm/wait-for-it.sh -t 0 broker:6379 -- /webodm/wait-for-it.sh -t 0 webapp:8000 -- /webodm/worker.sh start"
+    volumes:
+      - appmedia:/webodm/app/media
+    depends_on:
+      - db
+      - broker
+    environment:
+      - WO_BROKER=redis://broker
+      - WO_DEBUG=NO
+      - WO_SECRET_KEY=${WO_SECRET_KEY:?Execute bash ./webodm-local start primeiro}
+      - WEB_CONCURRENCY=1
+    restart: unless-stopped
+    oom_score_adj: 250
+  node-odx-1:
+    image: webodm/nodeodx
+    restart: unless-stopped
